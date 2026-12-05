@@ -6,6 +6,7 @@
             "includePath": [
                 "${workspaceFolder}/src",
                 "${workspaceFolder}/build",
+                "${workspaceFolder}/build/_deps/glm-src",
                 "${workspaceFolder}",
                 "${workspaceFolder}/inc"
             ],

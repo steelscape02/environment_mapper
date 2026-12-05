@@ -3,17 +3,34 @@
 #include <cstddef>
 
 struct Frame {
-    uint8_t payload[32];
-    uint8_t length = 0;
+    uint16_t distance;
+    uint16_t strength;
+    uint16_t pan;
+    uint16_t tilt;
 };
+
+
+
+enum class Result { None, Valid, Invalid };
 
 class FrameReceiver {
 public:
-    bool feed(uint8_t byte);
-    const Frame& frame() const { return frame_; }
+    Result feed(uint64_t byte);
+    const Frame& getFrame() const { return frame_; }
 private:
-    enum class State { Sync, Length, Payload, Checksum } state_ = State::Sync;
+
+    //TODO: Impose a lock on frame retrieval to ensure completeness
+    enum class Status {
+        SYNC1,  SYNC2,
+        DIST_L, DIST_H,
+        STR_L,  STR_H,
+        PAN_L,  PAN_H,
+        TILT_L, TILT_H,
+        CHECKSUM
+    } state_ = Status::SYNC1;
+    uint16_t sync1_byte = 0x59;
+    uint16_t sync2_byte = 0x59;
+    uint64_t frame = 0x0;
     Frame frame_;
-    uint8_t idx_ = 0;
-    uint8_t running_sum_ = 0;
+    uint16_t checksum = 0;
 };

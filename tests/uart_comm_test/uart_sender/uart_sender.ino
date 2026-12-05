@@ -14,40 +14,33 @@ void setup() {
 
 void loop() {
   Sample s = sphereSampleFibonacci(idx, N_POINTS, 1.0f);
-
-
-  //2 bytes sync
-  Serial.print(sync1, BIN);
-  Serial.print('|'); //TESTING ONLY
   
-  Serial.print(sync2, BIN);
-  Serial.print('|'); //TESTING ONLY
+  // 0.01 deg accuracy
+  int16_t panFixed  = (int16_t)lroundf(s.pan  * 100.0f);
+  int16_t tiltFixed = (int16_t)lroundf(s.tilt * 100.0f);
+  int16_t strength = 0x1234;
 
+  uint8_t frame[1 + 1 + 2 + 2 + 2 + 2 + 1]; //11 bytes
+  size_t i = 0;
 
-  //TODO: Figure out how to pad dist, pan, and tilt to 2 bytes per.
-  
-  // 2 bytes pan, tilt, dist
-  uint8_t panBits;
-  memcpy(&panBits, &s.pan, sizeof(panBits));
-  Serial.print(panBits, BIN);
-  Serial.print('|'); //TESTING ONLY
-  
-  uint8_t tiltBits;
-  memcpy(&tiltBits, &s.tilt, sizeof(tiltBits));
-  Serial.print(tiltBits, BIN);
-  Serial.print('|'); //TESTING ONLY
-  
-  Serial.print(1, BIN);
-  Serial.println();
+  frame[i++] = 0x59;                         // sync 1
+  frame[i++] = 0x59;                         // sync 2
+  uint16_t dist = (uint16_t)lroundf(s.dist); 
+  memcpy(&frame[i], &dist,  2); i += 2;    // dist
+  memcpy(&frame[i], &strength, 2); i += 2;    // strength (placeholder value)
+  memcpy(&frame[i], &panFixed,  2); i += 2;  // pan
+  memcpy(&frame[i], &tiltFixed, 2); i += 2;  // tilt
+
+  uint8_t sum = 0;
+  for (size_t j = 2; j < i; j++) sum ^= frame[j];  // XOR checksum
+  frame[i++] = sum;
+
+  Serial.write(frame, i);
 
   idx = (idx + 1) % N_POINTS;
 
   delay(10); // 100 Hz transmission frequency testing
 }
-
-void printBin(byte aByte) {
-  for (int8_t aBit = 7; aBit >= 0; aBit--)
-    Serial.print(bitRead(aByte, aBit) ? '1' : '0');
 
 Sample sphereSampleFibonacci(uint16_t i, uint16_t n, float radius = 1.0f)
 {
