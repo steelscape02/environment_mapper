@@ -50,10 +50,10 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 // Define max and minimum pan/tilt (full range of servos aren't used)
-int pan_max = 255;
+int pan_max = 512;
 int pan_min = 0;
-int tilt_max = 200; // This we need to figure out where things happen
-int tilt_min = 255;
+int tilt_max = 512; // This we need to figure out where things happen
+int tilt_min = 200;
 
 
 // Buffer for UART transmission/reception
@@ -62,6 +62,8 @@ uint8_t obuffer[8]; // onput buffer (this really is the input buffer, but I didn
 uint8_t data[13]; // Array or structure?
 int pan_amt;
 int tilt_amt;
+int pan_CCR;
+int tilt_CCR;
 int distance;
 
 /* USER CODE END PV */
@@ -156,10 +158,13 @@ int main(void)
   {
 
 	// Adjust PWM based on pan and tilt
-	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_3, pan_amt);
-	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, tilt_amt);
+	// Calculate CCR first
+	pan_CCR = 500 + ((pan_amt * 1000) / 255);
+	tilt_CCR = 500 + ((tilt_amt * 1000) / 255);
+	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_3, pan_CCR);
+	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, tilt_CCR);
 	// Get LIDAR Data
-	HAL_UART_Receive(&huart4, obuffer, 8, 0xFFFF);
+	HAL_UART_Receive(&huart4, obuffer, 8, 0xFFFF); // If LIDAR is not transmitting this will block
 	// Set data in output arrays
 	//Distance
 	data[3] = obuffer[2]; // Dist high
@@ -189,6 +194,7 @@ int main(void)
 	if(tilt_amt > tilt_max) {
 		tilt_amt = tilt_min;
 	}
+	HAL_Delay(10);
 
     /* USER CODE END WHILE */
 
@@ -265,7 +271,7 @@ static void MX_TIM2_Init(void)
 
   /* USER CODE END TIM2_Init 1 */
   htim2.Instance = TIM2;
-  htim2.Init.Prescaler = 1279;
+  htim2.Init.Prescaler = 79;
   htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
   htim2.Init.Period = 2499;
   htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
@@ -314,9 +320,9 @@ static void MX_TIM3_Init(void)
 
   /* USER CODE END TIM3_Init 1 */
   htim3.Instance = TIM3;
-  htim3.Init.Prescaler = 1279;
+  htim3.Init.Prescaler = 79;
   htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim3.Init.Period = 2499;
+  htim3.Init.Period = 19999;
   htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_PWM_Init(&htim3) != HAL_OK)
