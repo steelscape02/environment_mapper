@@ -59,6 +59,7 @@ tilt_min = 255;
 // Buffer for UART transmission/reception
 
 uint8_t obuffer[8]; // onput buffer (this really is the input buffer, but I didn't want to change it since obuffer looks cooler than ibuffer)
+uint8_t data[13]; // Array or structure?
 int pan_amt;
 int tilt_amt;
 int distance;
@@ -120,6 +121,27 @@ int main(void)
   // set pan and tilt to 0
   pan_amt = 0;
   tilt_amt = 0;
+  // Set first array positions to be sync bits
+  data[0] = 0x59;
+  data[1] = 0x59;
+  // And packet length, since that is fixed
+  data[2] = 13;
+  // Set rest of array to zero
+  //Distance
+  data[3] = 0; // Dist high
+  data[4] = 0; // dist low bit
+  //Signal strength
+  data[5] = 0;
+  data[6] = 0;
+  // Pan servo angle
+  data[7] = 0;
+  data[8] = 0;
+  // Tilt servo angle
+  data[9] = 0;
+  data[10] = 0;
+  // CRC-16 checksum
+  data[11] = 0;
+  data[12] = 0;
   /* USER CODE END 2 */
 
   /* Initialize leds */
@@ -138,11 +160,25 @@ int main(void)
 	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, tilt_amt);
 	// Get LIDAR Data
 	HAL_UART_Receive(&huart4, obuffer, 8, 0xFFFF);
-	// Convert distance to int
-	distance = (obuffer[3] << 8) + obuffer[2]; // High + low using bit shifting to get 16 bit value
-	// Which will then be converted back to whatever
-	// Not implemented yet
-	printf("%d-%d-%d\n\r", pan_amt, tilt_amt, distance);
+	// Calculate CRC-16
+	// Set data in output arrays
+	//Distance
+	data[3] = obuffer[2]; // Dist high
+	data[4] = obuffer[3]; // dist low bit
+	//Signal strength
+	data[5] = obuffer[4];
+	data[6] = obuffer[5];
+	// Pan servo angle
+	data[7] = 0; // 0 currently since our pan/tilt is one bit
+	data[8] = pan_amt; // will update later to increase resolution
+	// Tilt servo angle
+	data[9] = 0;
+	data[10] = tilt_amt;
+	//Calculate CRC
+	// Currently unimplemented as it is not vital to functionality
+	// CRC-16
+	data[11] = 0;
+	data[12] = 0;
 	// Increment pan/tilt
 	pan_amt++;
 	tilt_amt++;
@@ -401,12 +437,19 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+// function to transmit UART Packet, as described in the readme
+void Transmit_PTD_Data(uint8_t data[])
+{
+	HAL_UART_Transmit(&huart2, data, 13, 0xFFFF); // Our packet length is 13
+	// This is all we do, so I don't think we need to do this thing in a seperate function
+}
+
 // Code from lab to replace print with uart
 PUTCHAR_PROTOTYPE
 {
  /* Place your implementation of fputc here */
  /* e.g. write a character to the USART1 and Loop until the end of transmission */
- HAL_UART_Transmit(&huart2, (uint8_t *)&ch, 1, 0xFFFF);
+ HAL_UART_Transmit(&huart2, (uint8_t*)&ch, 1, 0xFFFF);
  return ch;
 }
 
