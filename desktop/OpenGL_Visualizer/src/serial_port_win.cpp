@@ -23,7 +23,6 @@ SerialPort::~SerialPort() {
 
 size_t SerialPort::read(uint8_t* buf, size_t max) {
     DWORD bytes_read = 0;
-    std::cout << "current buffer: " << buf << std::endl;
     ReadFile(h_, buf, (DWORD)max, &bytes_read, nullptr);
     return (size_t)bytes_read;
 }

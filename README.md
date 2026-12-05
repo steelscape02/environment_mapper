@@ -89,18 +89,17 @@ for display.
 </figure>
 <!-- markdownlint-enable MD033 -->
 
-This 13-byte packet contains all of the information needed to display the points and provide some feedback on reading
+This 11-byte packet contains all of the information needed to display the points and provide some feedback on reading
 accuracy. Please refer to the table below for what each byte does:
 
 | Byte      |   Type          |                      Description                                                      |
 |-----------|-----------------|---------------------------------------------------------------------------------------|
 | 0x59 (x2) | Sync Bytes      | Helps the program determine the start of a new packet.                                |
-| LEN       | Length          | Tells the program how long of a packet to expect                                      |
 | DIST_H+L  | Distance        | 2-byte distance recorded in LiDAR, in cm                                              |
 | STR_H+L   | Signal Strength | Signal strength in LiDAR, helping to determine reflectivity of the detected object    |
 | PAN_H+L   | Pan Angle       | Pan angle, recorded from the PWM signals sent to the pan servo                        |
 | TILT_H+L  | Tilt Angle      | Tilt angle, recorded from PWM signals sent to the tilt servo                          |
-| CRC_H+L   | CRC-16 Checksum | CRC checksum for the payload. Provides excellent protection against packet corruption |
+| CHKSUM    | XOR Checksum    | XOR Checksum for the packet. Provides sufficient protection against corruption        |
 
 Once the desktop program has received a packet over UART, it translates the received point into a polar coordinate system,
 using an `(elevation, azimuth, distance)` system. These points are loaded into a LIFO queue, which is then read on a different thread by the graphics utility, which updates the points in near-realtime.
