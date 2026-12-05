@@ -172,11 +172,11 @@ int main(void)
 	//Signal strength
 	data[5] = obuffer[4];
 	data[6] = obuffer[5];
-	// Pan servo angle
-	data[7] = 0; // 0 currently since our pan/tilt is one bit
-	data[8] = pan_amt; // will update later to increase resolution
+	// Pan servo angle, not degrees, just numbers
+	data[7] = pan_amt >> 8; // Bit shifting fun
+	data[8] = pan_amt; // Automatically truncates
 	// Tilt servo angle
-	data[9] = 0;
+	data[9] = tilt_amt >> 8;
 	data[10] = tilt_amt;
 	//Calculate CRC
 	// Currently unimplemented as it is not vital to functionality
