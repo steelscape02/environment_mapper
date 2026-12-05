@@ -187,14 +187,15 @@ int main(void)
 	HAL_UART_Transmit(&huart2, data, 13, 0xFFFF); // Our packet length is 13, I'm not sure why the timeout though
 	// Increment pan/tilt
 	pan_amt++;
-	tilt_amt++;
 	if(pan_amt > pan_max) {
 		pan_amt = pan_min;
+		tilt_amt++;
+		if(tilt_amt > tilt_max) {
+			tilt_amt = tilt_min;
+		}
 	}
-	if(tilt_amt > tilt_max) {
-		tilt_amt = tilt_min;
-	}
-	HAL_Delay(10);
+
+	HAL_Delay(10); // Delay to allow servos to reach position, may be able to decrease
 
     /* USER CODE END WHILE */
 
