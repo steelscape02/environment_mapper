@@ -50,10 +50,10 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 // Define max and minimum pan/tilt (full range of servos aren't used)
-pan_max = 255;
-pan_min = 0;
-tilt_max = 200; // This we need to figure out where things happen
-tilt_min = 255;
+int pan_max = 255;
+int pan_min = 0;
+int tilt_max = 200; // This we need to figure out where things happen
+int tilt_min = 255;
 
 
 // Buffer for UART transmission/reception
@@ -159,7 +159,7 @@ int main(void)
 	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_3, pan_amt);
 	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, tilt_amt);
 	// Get LIDAR Data
-	HAL_UART_Receive(&huart4, obuffer, 8, 0xFFFF);
+	HAL_UART_Receive(&huart4, obuffer, 8, 100); // Timeout of 100 so I can test servo seperately from LIDAR
 	// Calculate CRC-16
 	// Set data in output arrays
 	//Distance
@@ -179,6 +179,8 @@ int main(void)
 	// CRC-16
 	data[11] = 0;
 	data[12] = 0;
+	// Transmit data now
+	HAL_UART_Transmit(&huart2, data, 13, 0xFFFF); // Our packet length is 13, I'm not sure why the timeout though
 	// Increment pan/tilt
 	pan_amt++;
 	tilt_amt++;
@@ -188,7 +190,7 @@ int main(void)
 	if(tilt_amt > tilt_max) {
 		tilt_amt = tilt_min;
 	}
-	HAL_Delay(100);
+	// HAL_Delay(100);
 
     /* USER CODE END WHILE */
 
@@ -437,12 +439,6 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-// function to transmit UART Packet, as described in the readme
-void Transmit_PTD_Data(uint8_t data[])
-{
-	HAL_UART_Transmit(&huart2, data, 13, 0xFFFF); // Our packet length is 13
-	// This is all we do, so I don't think we need to do this thing in a seperate function
-}
 
 // Code from lab to replace print with uart
 PUTCHAR_PROTOTYPE
