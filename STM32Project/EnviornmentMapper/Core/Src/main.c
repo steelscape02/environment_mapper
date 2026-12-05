@@ -159,8 +159,7 @@ int main(void)
 	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_3, pan_amt);
 	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, tilt_amt);
 	// Get LIDAR Data
-	HAL_UART_Receive(&huart4, obuffer, 8, 100); // Timeout of 100 so I can test servo seperately from LIDAR
-	// Calculate CRC-16
+	HAL_UART_Receive(&huart4, obuffer, 8, 0xFFFF);
 	// Set data in output arrays
 	//Distance
 	data[3] = obuffer[2]; // Dist high
@@ -190,7 +189,6 @@ int main(void)
 	if(tilt_amt > tilt_max) {
 		tilt_amt = tilt_min;
 	}
-	// HAL_Delay(100);
 
     /* USER CODE END WHILE */
 
