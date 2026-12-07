@@ -15,7 +15,7 @@ int main() {
     PointQueue queue;
 
     std::thread rxThread([&] {
-        SerialPort port("COM4", 115200);
+        SerialPort port("COM9", 115200);
         FrameReceiver rx;
         uint8_t bytes[256];
         while (running) {

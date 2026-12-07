@@ -18,18 +18,36 @@ FetchContent_Declare(
     GIT_TAG 1.0.1
     GIT_SHALLOW TRUE
 )
-FetchContent_MakeAvailable(glm)
+
+FetchContent_Declare(
+    glfw
+    GIT_REPOSITORY https://github.com/glfw/glfw.git
+    GIT_TAG 3.4
+    GIT_SHALLOW TRUE
+)
+
+set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+
+FetchContent_MakeAvailable(glm glfw)
+
+find_package(GLEW REQUIRED)
+find_package(OpenGL REQUIRED)
 
 add_executable(EnvMapper
     src/main.cpp
     src/framereceiver.cpp
     src/serial_port_win.cpp
     src/pointConversion.cpp
+    src/renderer.cpp
 )
+
+
 
 target_compile_features(EnvMapper PRIVATE cxx_std_23)
 
-target_link_libraries(EnvMapper PRIVATE glm::glm)
+target_link_libraries(EnvMapper PRIVATE glm::glm glfw GLEW::GLEW OpenGL::GL)
 
 target_include_directories(EnvMapper PRIVATE
     "${PROJECT_SOURCE_DIR}/inc"

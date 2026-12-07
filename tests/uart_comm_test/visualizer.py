@@ -5,6 +5,10 @@ import threading
 import queue
 from math import sin,cos,radians
 
+#TODO: Implement lock on point
+from serial_monitor import Point, feed
+
+
 q = queue.Queue()
 stop = threading.Event()
 points = np.empty((0, 3))
@@ -24,16 +28,15 @@ max_queue_len = 0
 def uart_read(encoding:str,port:str,baud:int = 9600,timeout:float=1):
     with serial.Serial(port, baud, timeout=timeout) as ser:
         while not stop.is_set():
-            line = ser.readline()
-            if not line:
+            b = ser.read(1)
+            if not b:
                 continue
-            try:
-                pan, tilt, dist = map(float, line.decode(encoding,errors='ignore').strip().split(","))
-            except ValueError:
-                continue  # partial/garbled line
+            byte = b[0]
+            
+            point = feed(byte)
+            if point is not None:
+                q.put((point.pan, point.tilt, point.dist))
 
-            #enqueue the new point
-            q.put((pan, tilt, dist))
 
 def update_callback(vis_obj):
     global points

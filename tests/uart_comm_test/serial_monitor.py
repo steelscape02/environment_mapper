@@ -1,6 +1,20 @@
 import serial
-from enum import IntEnum
+from enum import IntEnum, Enum
+from dataclasses import dataclass
 ser = serial.Serial('COM4', 115200)
+
+
+@dataclass(frozen=True)
+class Point:
+    dist: int
+    strength: int
+    pan: int
+    tilt: int
+
+class Result(Enum):
+    Valid = 0
+    Invalid = 1
+    NA = 2
 
 class Status(IntEnum):
     SYNC1 = 0
@@ -22,14 +36,11 @@ state = Status.SYNC1
 
 frame = 0x0
 checksum = 0
+point: Point
 
 
-while True:
-    b = ser.read(1)
-    if not b:
-        continue
-    byte = b[0]
-
+def feed(byte) -> Point | None:
+    global state, frame, checksum
     match state:
         case Status.SYNC1:
             if byte == sync1_byte:
@@ -43,13 +54,17 @@ while True:
             checksum ^= byte
             state = Status(s + 1)
         case Status.CHECKSUM:
+            point = None
             if checksum == byte:
-                dist     = frame & 0xFFFF
-                strength = (frame >> 16) & 0xFFFF
-                pan      = (frame >> 32) & 0xFFFF
-                tilt     = (frame >> 48) & 0xFFFF
-                print(f"[{dist},{strength},{pan},{tilt}]")
-            else:
-                print("Invalid")
+                point = Point(
+                    dist=frame & 0xFFFF,
+                    strength=(frame >> 16) & 0xFFFF,
+                    pan=(frame >> 32) & 0xFFFF,
+                    tilt=(frame >> 48) & 0xFFFF,
+                )
+
             frame = 0
             state = Status.SYNC1
+            return point
+
+    return None

@@ -7,9 +7,12 @@
                 "${workspaceFolder}/src",
                 "${workspaceFolder}/build",
                 "${workspaceFolder}/build/_deps/glm-src",
+                "${workspaceFolder}/build/_deps/glfw-src/include",
+                "C:/msys64/ucrt64/include",
                 "${workspaceFolder}",
                 "${workspaceFolder}/inc"
             ],
+            "compileCommands": "${workspaceFolder}/build/compile_commands.json",
             "defines": [],
             "cStandard": "c17",
             "cppStandard": "c++23",
