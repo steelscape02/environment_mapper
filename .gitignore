@@ -6,3 +6,4 @@ __pycache__
 .history/
 build/
 shield/env_mapper_shield-backups/
+STM32Project/.metadata
