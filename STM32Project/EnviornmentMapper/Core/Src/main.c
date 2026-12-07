@@ -65,6 +65,7 @@ int tilt_amt;
 int pan_CCR;
 int tilt_CCR;
 int distance;
+int checksome = 0; // checksum, recalculated a lot
 
 /* USER CODE END PV */
 
@@ -126,24 +127,21 @@ int main(void)
   // Set first array positions to be sync bits
   data[0] = 0x59;
   data[1] = 0x59;
-  // And packet length, since that is fixed
-  data[2] = 13;
   // Set rest of array to zero
   //Distance
-  data[3] = 0; // Dist high
-  data[4] = 0; // dist low bit
+  data[2] = 0; // Dist high
+  data[3] = 0; // dist low bit
   //Signal strength
+  data[4] = 0;
   data[5] = 0;
-  data[6] = 0;
   // Pan servo angle
+  data[6] = 0;
   data[7] = 0;
-  data[8] = 0;
   // Tilt servo angle
+  data[8] = 0;
   data[9] = 0;
+  // XOR checksum
   data[10] = 0;
-  // CRC-16 checksum
-  data[11] = 0;
-  data[12] = 0;
   /* USER CODE END 2 */
 
   /* Initialize leds */
@@ -167,22 +165,25 @@ int main(void)
 	HAL_UART_Receive(&huart4, obuffer, 8, 0xFFFF); // If LIDAR is not transmitting this will block
 	// Set data in output arrays
 	//Distance
-	data[3] = obuffer[2]; // Dist high
-	data[4] = obuffer[3]; // dist low bit
+	data[2] = obuffer[2]; // Dist high
+	data[3] = obuffer[3]; // dist low bit
 	//Signal strength
-	data[5] = obuffer[4];
-	data[6] = obuffer[5];
+	data[4] = obuffer[4];
+	data[5] = obuffer[5];
 	// Pan servo angle, not degrees, just numbers
-	data[7] = pan_amt >> 8; // Bit shifting fun
-	data[8] = pan_amt; // Automatically truncates
+	data[6] = pan_amt >> 8; // Bit shifting fun
+	data[7] = pan_amt; // Automatically truncates
 	// Tilt servo angle
-	data[9] = tilt_amt >> 8;
-	data[10] = tilt_amt;
-	//Calculate CRC
-	// Currently unimplemented as it is not vital to functionality
-	// CRC-16
-	data[11] = 0;
-	data[12] = 0;
+	data[8] = tilt_amt >> 8;
+	data[9] = tilt_amt;
+	//Calculate XOR checksum
+	// From data[2 to 10]
+	checksome = 0;
+	for(int i = 2; i < 10; i++) {
+		//XOR INTO SUM
+		checksome = checksome ^ data[i];
+	}
+	data[10] = checksome;
 	// Transmit data now
 	HAL_UART_Transmit(&huart2, data, 13, 0xFFFF); // Our packet length is 13, I'm not sure why the timeout though
 	// Increment pan/tilt
