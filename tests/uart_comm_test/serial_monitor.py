@@ -1,6 +1,6 @@
 import serial
 from enum import IntEnum
-ser = serial.Serial('COM9', 115200)
+ser = serial.Serial('COM4', 115200)
 
 class Status(IntEnum):
     SYNC1 = 0
@@ -48,7 +48,7 @@ while True:
                 strength = (frame >> 16) & 0xFFFF
                 pan      = (frame >> 32) & 0xFFFF
                 tilt     = (frame >> 48) & 0xFFFF
-                print(str(tilt) + ",")
+                print(f"[{dist},{strength},{pan},{tilt}]")
             else:
                 print("Invalid")
             frame = 0

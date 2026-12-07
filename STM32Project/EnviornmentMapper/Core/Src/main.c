@@ -185,7 +185,7 @@ int main(void)
 	}
 	data[10] = checksome;
 	// Transmit data now
-	HAL_UART_Transmit(&huart2, data, 13, 0xFFFF); // Our packet length is 13, I'm not sure why the timeout though
+	HAL_UART_Transmit(&huart2, data, 11, 10); // Our packet length is 13, I'm not sure why the timeout though
 	// Increment pan/tilt
 	pan_amt++;
 	if(pan_amt > pan_max) {
