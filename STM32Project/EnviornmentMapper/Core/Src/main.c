@@ -53,17 +53,20 @@ UART_HandleTypeDef huart2;
 int pan_max = 512;
 int pan_min = 0;
 int tilt_max = 512; // This we need to figure out where things happen
-int tilt_min = 200;
+int tilt_min = 0;
 
 
 // Buffer for UART transmission/reception
 
-uint8_t obuffer[8]; // onput buffer (this really is the input buffer, but I didn't want to change it since obuffer looks cooler than ibuffer)
+uint8_t obuffer[9]; // onput buffer (this really is the input buffer, but I didn't want to change it since obuffer looks cooler than ibuffer)
 uint8_t data[13]; // Array or structure?
 int pan_amt;
 int tilt_amt;
 int pan_CCR;
 int tilt_CCR;
+int pan_degs;
+int tilt_degs;
+
 int distance;
 int checksome = 0; // checksum, recalculated a lot
 
@@ -77,6 +80,7 @@ static void MX_USART2_UART_Init(void);
 static void MX_TIM2_Init(void);
 static void MX_TIM3_Init(void);
 /* USER CODE BEGIN PFP */
+static int read_lidar_frame(void);
 #define PUTCHAR_PROTOTYPE int __io_putchar(int ch)
 /* USER CODE END PFP */
 
@@ -122,8 +126,8 @@ int main(void)
   HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3);
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
   // set pan and tilt to 0
-  pan_amt = 0;
-  tilt_amt = 0;
+  pan_amt = pan_min;
+  tilt_amt = tilt_min;
   // Set first array positions to be sync bits
   data[0] = 0x59;
   data[1] = 0x59;
@@ -157,25 +161,30 @@ int main(void)
 
 	// Adjust PWM based on pan and tilt
 	// Calculate CCR first
-	pan_CCR = 500 + ((pan_amt * 1000) / 255);
-	tilt_CCR = 500 + ((tilt_amt * 1000) / 255);
+	pan_CCR = 500 + ((pan_amt * 1900) / 512);
+	tilt_CCR = 500 + ((tilt_amt * 1900) / 512);
 	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_3, pan_CCR);
 	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, tilt_CCR);
 	// Get LIDAR Data
-	HAL_UART_Receive(&huart4, obuffer, 8, 0xFFFF); // If LIDAR is not transmitting this will block
+	if (read_lidar_frame()) {
+	    data[2] = obuffer[2];  data[3] = obuffer[3];
+	    data[4] = obuffer[4];  data[5] = obuffer[5];
+	}  // else: keep the previous distance (or skip transmitting)
 	// Set data in output arrays
-	//Distance
-	data[2] = obuffer[2]; // Dist high
-	data[3] = obuffer[3]; // dist low bit
-	//Signal strength
-	data[4] = obuffer[4];
-	data[5] = obuffer[5];
+//	//Distance
+//	data[2] = obuffer[2]; // Dist high
+//	data[3] = obuffer[3]; // dist low bit
+//	//Signal strength
+//	data[4] = obuffer[4];
+//	data[5] = obuffer[5];
 	// Pan servo angle, not degrees, just numbers
-	data[6] = pan_amt >> 8; // Bit shifting fun
-	data[7] = pan_amt; // Automatically truncates
+	pan_degs = pan_amt * 18000 / 512;   // about 0.352° per step
+	data[6] = pan_degs;        // low byte first
+	data[7] = pan_degs >> 8;
 	// Tilt servo angle
-	data[8] = tilt_amt >> 8;
-	data[9] = tilt_amt;
+	tilt_degs = tilt_amt * 18000 / 512;
+	data[8] = tilt_degs;
+	data[9] = tilt_degs >> 8;
 	//Calculate XOR checksum
 	// From data[2 to 10]
 	checksome = 0;
@@ -190,13 +199,13 @@ int main(void)
 	pan_amt++;
 	if(pan_amt > pan_max) {
 		pan_amt = pan_min;
-		tilt_amt++;
+		tilt_amt+=10;
 		if(tilt_amt > tilt_max) {
 			tilt_amt = tilt_min;
 		}
 	}
 
-	HAL_Delay(10); // Delay to allow servos to reach position, may be able to decrease
+	HAL_Delay(20); // 50 Hz for servos
 
     /* USER CODE END WHILE */
 
@@ -275,7 +284,7 @@ static void MX_TIM2_Init(void)
   htim2.Instance = TIM2;
   htim2.Init.Prescaler = 79;
   htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim2.Init.Period = 2499;
+  htim2.Init.Period = 19999;
   htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_PWM_Init(&htim2) != HAL_OK)
@@ -445,6 +454,31 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+// returns 1 on a good frame, fills obuffer[0..8]
+static int read_lidar_frame(void)
+{
+    uint8_t b, prev = 0;
+
+    // clear any overrun so the UART keeps receiving
+    __HAL_UART_CLEAR_OREFLAG(&huart4);
+
+    // hunt for 0x59 0x59
+    for (int tries = 0; tries < 64; tries++) {
+        if (HAL_UART_Receive(&huart4, &b, 1, 20) != HAL_OK) return 0;
+        if (prev == 0x59 && b == 0x59) {
+            obuffer[0] = obuffer[1] = 0x59;
+            if (HAL_UART_Receive(&huart4, &obuffer[2], 7, 20) != HAL_OK) return 0;
+
+            // TFmini checksum: low byte of the SUM of bytes 0..7
+            uint8_t sum = 0;
+            for (int i = 0; i < 8; i++) sum += obuffer[i];
+            return sum == obuffer[8];
+        }
+        prev = b;
+    }
+    return 0;
+}
 
 // Code from lab to replace print with uart
 PUTCHAR_PROTOTYPE

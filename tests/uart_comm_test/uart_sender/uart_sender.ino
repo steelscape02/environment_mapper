@@ -13,7 +13,7 @@ void setup() {
 }
 
 void loop() {
-  Sample s = sphereSampleFibonacci(idx, N_POINTS, 10.0f);
+  Sample s = sphereSampleFibonacci(idx, N_POINTS, 1.0f);
   
   // 0.01 deg accuracy
   int16_t panFixed  = (int16_t)lroundf(s.pan  * 100.0f);
