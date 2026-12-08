@@ -67,6 +67,8 @@ int tilt_CCR;
 int pan_degs;
 int tilt_degs;
 
+int settle_count;
+
 int distance;
 int checksome = 0; // checksum, recalculated a lot
 
@@ -194,15 +196,23 @@ int main(void)
 	}
 	data[10] = checksome;
 	// Transmit data now
-	HAL_UART_Transmit(&huart2, data, 11, 10); // Our packet length is 13, I'm not sure why the timeout though
+	if (settle_count > 0) { settle_count--; /* skip transmit */ }
+	else { HAL_UART_Transmit(&huart2, data, 11, 10); }
+	//HAL_UART_Transmit(&huart2, data, 11, 10); // Our packet length is 13, I'm not sure why the timeout though
 	// Increment pan/tilt
-	pan_amt++;
-	if(pan_amt > pan_max) {
-		pan_amt = pan_min;
-		tilt_amt+=10;
-		if(tilt_amt > tilt_max) {
-			tilt_amt = tilt_min;
-		}
+	pan_amt+=2;
+	if (pan_amt > pan_max) {
+	    pan_amt = pan_min;
+	    tilt_amt += 3;
+	    if (tilt_amt > tilt_max) tilt_amt = tilt_min;
+
+	    // move servos now and give them time to arrive
+	    pan_CCR  = 500 + (pan_amt  * 1900) / 512;
+	    tilt_CCR = 500 + (tilt_amt * 1900) / 512;
+	    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_3, pan_CCR);
+	    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, tilt_CCR);
+	    HAL_Delay(500);
+	    settle_count = 10;
 	}
 
 	HAL_Delay(20); // 50 Hz for servos
